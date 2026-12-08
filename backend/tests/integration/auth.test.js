@@ -112,7 +112,7 @@ describe('POST /api/auth/login', () => {
     expect(res.body.data.user.password).toBeUndefined();
 
     const payload = jwt.verify(res.body.data.token, process.env.JWT_SECRET);
-    expect(payload.sub).toBe(res.body.data.user.id);
+    expect(payload.id).toBe(res.body.data.user.id);
     expect(payload.exp).toBeGreaterThan(payload.iat);
   });
 
@@ -181,7 +181,7 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
   });
 
   it('returns 401 for a token signed with a different secret', async () => {
-    const forged = jwt.sign({}, 'some-other-secret-entirely', { subject: userId });
+    const forged = jwt.sign({ id: userId }, 'some-other-secret-entirely');
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${forged}`);
 
     expect(res.status).toBe(401);
@@ -189,7 +189,7 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
   });
 
   it('returns 401 for an expired token', async () => {
-    const expired = jwt.sign({}, process.env.JWT_SECRET, { subject: userId, expiresIn: -10 });
+    const expired = jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: -10 });
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${expired}`);
 
     expect(res.status).toBe(401);
@@ -197,7 +197,7 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
   });
 
   it('rejects a token that uses a different algorithm (alg: none)', async () => {
-    const unsigned = jwt.sign({}, '', { subject: userId, algorithm: 'none' });
+    const unsigned = jwt.sign({ id: userId }, '', { algorithm: 'none' });
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${unsigned}`);
 
     expect(res.status).toBe(401);

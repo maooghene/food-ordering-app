@@ -1,0 +1,33 @@
+# Food Ordering API (backend)
+
+## Folder structure
+
+    prisma/schema.prisma    the models (what mern-auth had in models/)
+    src/server.js           starts the server
+    src/app.js              Express setup and routes
+    src/config/prisma.js    database connection
+    src/routes/             which URL goes to which function
+    src/middleware/         checks that run before a controller
+    src/controllers/        the logic: input checks, database, response
+    tests/                  automated tests (npm test)
+
+## How a request flows
+
+route -> middleware (if protected) -> controller -> database -> response
+
+## Why there is no services folder
+
+The capstone allows a different structure if it can be justified. This API is
+small, so each controller holds its own input checks and business rules. One
+function can be read from top to bottom to see what an endpoint requires.
+
+## Endpoints
+
+| Method | URL                | Needs                 | Success |
+| ------ | ------------------ | --------------------- | ------- |
+| GET    | /api/health        | nothing               | 200     |
+| POST   | /api/auth/register | name, email, password | 201     |
+| POST   | /api/auth/login    | email, password       | 200     |
+| GET    | /api/auth/me       | Bearer token          | 200     |
+
+There is no logout endpoint: the client logs out by deleting its token.

@@ -1,19 +1,15 @@
-// Entry point: validates config, then starts the HTTP server.
-import env from './config/env.js';
-import app from './app.js';
-import prisma from './config/prisma.js';
+// Starts the server. All the Express setup is in app.js.
+import "dotenv/config";
+import app from "./app.js";
 
-const server = app.listen(env.port, () => {
-  console.log(`Server running on port ${env.port} (${env.nodeEnv})`);
-});
+// Stop immediately, with a clear message, if the .env file is incomplete.
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL is missing from .env");
+}
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
+  throw new Error("JWT_SECRET in .env must be at least 16 characters");
+}
 
-// Hosting platforms like Render send SIGTERM when they restart the app.
-// Stop accepting new requests, let in-flight ones finish, then close the
-// database connection cleanly.
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received, shutting down');
-  server.close(async () => {
-    await prisma.$disconnect();
-    process.exit(0);
-  });
-});
+const port = process.env.PORT || 5000;
+
+app.listen(port, () => console.log(`Server started on PORT:${port}`));
