@@ -1,6 +1,7 @@
-const { z } = require('zod');
-const ApiError = require('../../src/utils/ApiError');
-const errorHandler = require('../../src/middleware/errorHandler');
+import { jest } from '@jest/globals'; // in ES modules, `jest` must be imported
+import { z } from 'zod';
+import ApiError from '../../src/utils/ApiError.js';
+import errorHandler from '../../src/middleware/errorHandler.js';
 
 // A minimal fake Express response that records what the handler does.
 const mockRes = () => {

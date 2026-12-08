@@ -1,12 +1,12 @@
 // Builds the Express app. It does NOT start listening: that happens in
 // server.js. Keeping them apart lets tests import `app` without opening a port.
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
 
-const { sendSuccess } = require('./utils/response');
-const notFound = require('./middleware/notFound');
-const errorHandler = require('./middleware/errorHandler');
+import { sendSuccess } from './utils/response.js';
+import notFound from './middleware/notFound.js';
+import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
 
@@ -25,4 +25,4 @@ app.get('/api/health', (req, res) => {
 app.use(notFound);
 app.use(errorHandler);
 
-module.exports = app;
+export default app;

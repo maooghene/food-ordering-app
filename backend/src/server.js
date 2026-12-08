@@ -1,6 +1,6 @@
 // Entry point: validates config, then starts the HTTP server.
-const env = require('./config/env');
-const app = require('./app');
+import env from './config/env.js';
+import app from './app.js';
 
 const server = app.listen(env.port, () => {
   console.log(`Server running on port ${env.port} (${env.nodeEnv})`);

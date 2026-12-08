@@ -1,8 +1,10 @@
 // Loads and validates environment variables once, at startup.
 // If something required is missing, the app refuses to start with a clear
 // message instead of failing later with a confusing error.
-require('dotenv').config({ quiet: true });
-const { z } = require('zod');
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+dotenv.config({ quiet: true });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -21,17 +23,19 @@ if (!parsed.success) {
   throw new Error(`Invalid environment configuration:\n${problems}`);
 }
 
-const env = parsed.data;
+const values = parsed.data;
 
-module.exports = {
-  nodeEnv: env.NODE_ENV,
-  port: env.PORT,
-  databaseUrl: env.DATABASE_URL,
+const env = {
+  nodeEnv: values.NODE_ENV,
+  port: values.PORT,
+  databaseUrl: values.DATABASE_URL,
   jwt: {
-    secret: env.JWT_SECRET,
-    expiresIn: env.JWT_EXPIRES_IN,
+    secret: values.JWT_SECRET,
+    expiresIn: values.JWT_EXPIRES_IN,
   },
-  isProduction: env.NODE_ENV === 'production',
-  isDevelopment: env.NODE_ENV === 'development',
-  isTest: env.NODE_ENV === 'test',
+  isProduction: values.NODE_ENV === 'production',
+  isDevelopment: values.NODE_ENV === 'development',
+  isTest: values.NODE_ENV === 'test',
 };
+
+export default env;

@@ -1,9 +1,9 @@
 // The ONE place where errors become HTTP responses. Controllers and services
 // just throw; this converts whatever was thrown into a consistent JSON reply:
 //   { success: false, message, errors? }
-const { ZodError } = require('zod');
-const ApiError = require('../utils/ApiError');
-const env = require('../config/env');
+import { ZodError } from 'zod';
+import ApiError from '../utils/ApiError.js';
+import env from '../config/env.js';
 
 // Turn any thrown value into { statusCode, message, details }.
 // Prisma and JWT errors are recognised by name/code rather than imported, so
@@ -82,4 +82,4 @@ const errorHandler = (err, req, res, next) => {
   return res.status(statusCode).json(body);
 };
 
-module.exports = errorHandler;
+export default errorHandler;

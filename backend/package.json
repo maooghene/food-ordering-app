@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "description": "Backend MVP for a food ordering system: customers browse meals and place orders, admins manage meals and order statuses.",
   "main": "src/server.js",
+  "type": "module",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "jest",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio"
   },
@@ -43,6 +44,7 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "transform": {},
     "setupFiles": [
       "<rootDir>/tests/setup.js"
     ]
