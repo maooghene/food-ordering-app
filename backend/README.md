@@ -170,6 +170,7 @@ ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='Str0ngPassw0rd' ADMIN_NAME='Mao' npm
 | `npm run build`         | `prisma generate` + `prisma migrate deploy` (Render)  |
 | `npm run prisma:studio` | Browse the database in the browser                    |
 | `npm run seed:admin`    | Create or promote an admin                            |
+| `npm run seed:meals`    | Add 8 sample meals (skips ones that exist)            |
 
 ## Testing
 
