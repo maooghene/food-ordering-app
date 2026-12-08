@@ -1,0 +1,23 @@
+# Render Blueprint: tells Render how to build and run the API.
+# DATABASE_URL (Neon) and JWT_SECRET are secrets, so they are set in the Render
+# dashboard instead of being written here.
+services:
+  - type: web
+    name: food-ordering-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false

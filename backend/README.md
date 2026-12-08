@@ -1,63 +1,200 @@
 # Food Ordering API (backend)
 
-## Folder structure
+REST API for a food ordering system. Customers browse meals, add them to a cart,
+place orders and track the status. Admins manage meals and move orders through
+their stages.
 
-    prisma/schema.prisma    the models (what mern-auth had in models/)
-    src/server.js           starts the server
-    src/app.js              Express setup and routes
-    src/config/prisma.js    database connection
-    src/routes/             which URL goes to which function
-    src/middleware/         checks that run before a controller
-    src/controllers/        the logic: input checks, database, response
-    tests/                  automated tests (npm test)
+Capstone project for the TS Academy Backend Development programme.
 
-## How a request flows
+- **Live API:** `https://<your-service>.onrender.com`  _(add after deploying)_
+- **API docs (Swagger):** `<live API>/api/docs`  ·  OpenAPI JSON: `/api/docs/json`
+- **Repository:** https://github.com/maooghene/food-ordering-app
 
-route -> middleware (if protected) -> controller -> database -> response
+## Tech stack
 
-## Why there is no services folder
+Node.js 20+ (ES modules) · Express 5 · PostgreSQL (Neon) · Prisma 6 · JWT ·
+bcryptjs · Zod (validation) · helmet · CORS · express-rate-limit ·
+Swagger UI · Jest + Supertest
 
-The capstone allows a different structure if it can be justified. This API is
-small, so each controller holds its own input checks and business rules. One
-function can be read from top to bottom to see what an endpoint requires.
+## Architecture
+
+Each request passes through clear layers, and each layer has one job:
+
+```
+route → [rate limit] → userAuth/adminAuth → validate(schema) → controller → service → Prisma → response
+                                                                                  ↓ (on any error)
+                                                                             errorHandler
+```
+
+| Folder                | Job                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `prisma/`             | Database models and migrations                                                          |
+| `src/routes/`         | Which URL goes to which controller, and which middleware guards it                      |
+| `src/middleware/`     | `userAuth`, `adminAuth`, `validate`, `rateLimiter`, `notFound`, `errorHandler`          |
+| `src/validations/`    | Zod schemas that check and clean `body`, `params` and `query` before the controller     |
+| `src/controllers/`    | Thin: read the checked input, call a service, send the response                         |
+| `src/services/`       | Business logic and database access. They know nothing about `req` or `res`              |
+| `src/utils/`          | `AppError`, response helpers, pagination, money (kobo) maths, token helpers, constants  |
+| `src/docs/`           | The OpenAPI spec behind `/api/docs`                                                     |
+| `scripts/`            | `createAdmin.js`, to create the first admin                                             |
+| `tests/`              | Unit tests (utils, validations, middleware) and integration tests (every endpoint)      |
+
+**Errors.** Services throw `AppError(status, message)` for problems the client
+caused. The `errorHandler` turns it into JSON. Unknown errors become a generic
+500, and their details stay in the server log.
+
+**Validation.** `validate(schema)` runs before the controller and puts the
+cleaned values in `req.validated`. Unknown fields are dropped, so a client can
+never sneak in something like `role: "ADMIN"`.
+
+## Getting started
+
+```bash
+git clone https://github.com/maooghene/food-ordering-app.git
+cd food-ordering-app/backend
+npm install
+cp .env.example .env        # then fill in your real values
+npx prisma migrate dev      # creates the tables
+npm run dev                 # http://localhost:5000
+```
+
+Run every `npm` and `npx prisma` command from inside `backend/`.
+
+### Environment variables
+
+| Variable         | Required | Meaning                                                        |
+| ---------------- | -------- | -------------------------------------------------------------- |
+| `DATABASE_URL`   | yes      | PostgreSQL connection string (Neon)                            |
+| `JWT_SECRET`     | yes      | Secret used to sign tokens, at least 16 characters             |
+| `JWT_EXPIRES_IN` | no       | Token lifetime, default `1d` (`.env.example` sets `7d`)        |
+| `PORT`           | no       | Default `5000`                                                 |
+| `NODE_ENV`       | no       | `development`, `production` or `test`                          |
+
+The server refuses to start if `DATABASE_URL` or `JWT_SECRET` is missing or weak.
+
+### Creating the first admin
+
+Registration always creates a `CUSTOMER`. To get an admin:
+
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='Str0ngPassw0rd' ADMIN_NAME='Mao' npm run seed:admin
+```
+
+## Scripts
+
+| Command                 | What it does                                          |
+| ----------------------- | ----------------------------------------------------- |
+| `npm run dev`           | Start with auto-restart (nodemon)                     |
+| `npm start`             | Start normally (production)                           |
+| `npm test`              | Run all tests                                         |
+| `npm run test:coverage` | Run tests and print coverage                          |
+| `npm run build`         | `prisma generate` + `prisma migrate deploy` (Render)  |
+| `npm run prisma:studio` | Browse the database in the browser                    |
+| `npm run seed:admin`    | Create or promote an admin                            |
+
+## Testing
+
+```bash
+npm test
+```
+
+Tests never touch a real database: `tests/helpers/fakePrisma.js` is an
+in-memory stand-in, and `tests/setup.js` forces safe fake settings. They cover
+every endpoint (success and failure cases), plus the validation schemas, utils
+and middleware.
+
+## Response format
+
+```json
+{ "success": true,  "message": "Meals retrieved", "data": { }, "meta": { "page": 1, "limit": 10, "total": 25, "totalPages": 3 } }
+{ "success": false, "message": "Validation failed", "errors": [{ "field": "price", "message": "..." }] }
+```
+
+`meta` appears on paginated lists only. `errors` appears on validation failures only.
+
+| Status | Meaning                                                   |
+| ------ | --------------------------------------------------------- |
+| 400    | Validation failed or bad input                            |
+| 401    | Missing, invalid or expired token, or logged out          |
+| 403    | Logged in, but not an admin                               |
+| 404    | Meal, order or route not found                            |
+| 409    | Conflict (email taken, meal sold out, illegal status move)|
+| 413    | Request body over 10 KB                                   |
+| 429    | Rate limit reached                                        |
+| 500    | Server error                                              |
 
 ## Endpoints
 
-| Method | URL                | Needs                 | Success |
-| ------ | ------------------ | --------------------- | ------- |
-| GET    | /api/health        | nothing               | 200     |
-| POST   | /api/auth/register | name, email, password | 201     |
-| POST   | /api/auth/login    | email, password       | 200     |
-| GET    | /api/auth/me       | Bearer token          | 200     |
-| POST   | /api/auth/logout   | Bearer token          | 200     |
-| GET    | /api/foods         | nothing               | 200     |
-| GET    | /api/foods/:id     | meal id               | 200     |
-| POST   | /api/admin/foods   | admin token, name, price | 201  |
-| PUT    | /api/admin/foods/:id | admin token, fields to change | 200 |
-| DELETE | /api/admin/foods/:id | admin token         | 200     |
+Protected routes need the header `Authorization: Bearer <token>`.
 
-| Method | URL               | Needs                      |
-| ------ | ----------------- | -------------------------- |
-| GET    | /api/cart         | token                      |
-| POST   | /api/cart         | token, foodId, quantity (optional) |
-| PUT    | /api/cart/:foodId | token, quantity            |
-| DELETE | /api/cart/:foodId | token                      |
+### Auth
 
-| Method | URL                          | Needs               |
-| ------ | ---------------------------- | ------------------- |
-| POST   | /api/orders                  | token, filled cart  |
-| GET    | /api/orders                  | token               |
-| GET    | /api/orders/:id              | token               |
-| GET    | /api/admin/orders            | admin token         |
-| PATCH  | /api/admin/orders/:id/status | admin token, status |
+| Method | URL                  | Access | Body                    |
+| ------ | -------------------- | ------ | ----------------------- |
+| POST   | `/api/auth/register` | public | `name`, `email`, `password` |
+| POST   | `/api/auth/login`    | public | `email`, `password`     |
+| GET    | `/api/auth/me`       | user   |                         |
+| POST   | `/api/auth/logout`   | user   |                         |
 
-Order status moves PENDING, CONFIRMED, PREPARING, READY, COMPLETED. An order
-can be CANCELLED any time before it is READY. Both order lists accept
-`status`, `page` and `limit`.
+Passwords are 8 to 72 characters with a letter and a number. Logout raises the
+user's `tokenVersion`, which cancels their tokens on every device.
 
-`GET /api/foods` lists available meals only, and accepts `search`, `minPrice`,
-`maxPrice`, `page` and `limit`. Optional meal fields: `description`,
-`imageUrl`, `isAvailable`.
+### Meals
 
-Logout raises the user's `tokenVersion`, which cancels their tokens on every
-device. The client should also delete its copy of the token.
+| Method | URL                    | Access | Notes                                                      |
+| ------ | ---------------------- | ------ | ---------------------------------------------------------- |
+| GET    | `/api/foods`           | public | Query: `search`, `minPrice`, `maxPrice`, `page`, `limit`   |
+| GET    | `/api/foods/:id`       | public |                                                            |
+| POST   | `/api/admin/foods`     | admin  | `name`, `price`; optional `description`, `imageUrl`, `isAvailable` |
+| PUT    | `/api/admin/foods/:id` | admin  | Send only the fields to change                             |
+| DELETE | `/api/admin/foods/:id` | admin  | Past orders keep their own copy of name and price          |
+
+### Cart
+
+| Method | URL                 | Access | Body                              |
+| ------ | ------------------- | ------ | --------------------------------- |
+| GET    | `/api/cart`         | user   |                                   |
+| POST   | `/api/cart`         | user   | `foodId`, `quantity` (default 1)  |
+| PUT    | `/api/cart/:foodId` | user   | `quantity` (replaces the old one) |
+| DELETE | `/api/cart/:foodId` | user   |                                   |
+
+Quantity is a whole number from 1 to 20.
+
+### Orders
+
+| Method | URL                              | Access | Notes                                  |
+| ------ | -------------------------------- | ------ | -------------------------------------- |
+| POST   | `/api/orders`                    | user   | Turns the cart into an order           |
+| GET    | `/api/orders`                    | user   | Your orders. Query: `status`, `page`, `limit` |
+| GET    | `/api/orders/:id`                | user   | Track one order                        |
+| GET    | `/api/admin/orders`              | admin  | Everyone's orders. Same query options  |
+| PATCH  | `/api/admin/orders/:id/status`   | admin  | Body: `status`                         |
+
+Order status moves `PENDING → CONFIRMED → PREPARING → READY → COMPLETED`. An
+order can be `CANCELLED` any time before it is `READY`. Any other move returns 409.
+
+## Security
+
+- Passwords hashed with bcrypt; the hash is never returned
+- Login takes the same time for unknown emails, so registered emails can't be guessed
+- JWT with a fixed algorithm (HS256), plus `tokenVersion` so logout really works
+- Role is read from the database on every request, and registration cannot set it
+- Every input validated and cleaned with Zod; unknown fields dropped
+- Rate limiting: 300 requests / 15 min per IP overall, 20 / 15 min on login and register
+- `helmet` security headers, 10 KB body limit, CORS enabled
+- Orders are created in a database transaction, so a double click cannot make two orders
+- Prices are calculated on the server from the database, never taken from the client
+
+## Deploying (Render + Neon)
+
+1. Create a PostgreSQL database on [Neon](https://neon.tech) and copy its connection string.
+2. Push this repository to GitHub.
+3. On [Render](https://render.com): **New → Blueprint**, pick the repository. It reads `render.yaml` at the repository root.
+   (Or create a Web Service by hand: root directory `backend`, build command `npm install && npm run build`, start command `npm start`.)
+4. In the service's **Environment** tab, set `DATABASE_URL` and `JWT_SECRET`.
+5. Deploy. `npm run build` generates the Prisma client and applies the migrations.
+6. Open `/api/health`, then `/api/docs`.
+7. Create the first admin by running `npm run seed:admin` locally with `DATABASE_URL` pointing at the Neon database.
+
+On Render's free plan the service sleeps when idle, so the first request after a
+pause can take about 30 seconds.

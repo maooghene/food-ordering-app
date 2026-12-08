@@ -61,3 +61,21 @@ describe('security headers', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 });
+
+describe('API docs', () => {
+  it('serves the OpenAPI spec', async () => {
+    const res = await request(app).get('/api/docs/json');
+
+    expect(res.status).toBe(200);
+    expect(res.body.openapi).toBe('3.0.3');
+    expect(Object.keys(res.body.paths)).toEqual(
+      expect.arrayContaining(['/api/auth/login', '/api/foods', '/api/cart', '/api/orders', '/api/admin/orders/{id}/status']),
+    );
+  });
+
+  it('serves the Swagger page', async () => {
+    const res = await request(app).get('/api/docs/');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('swagger');
+  });
+});

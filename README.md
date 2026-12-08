@@ -15,7 +15,7 @@ This is a capstone project for the TS Academy Backend Development programme.
 The project is a backend MVP. A frontend is out of scope for now, which is why
 only `backend/` exists today. Everything you need to run the API is inside it.
 
-## Getting started
+## Quick start
 
 ```bash
 git clone https://github.com/maooghene/food-ordering-app.git
@@ -23,10 +23,11 @@ cd food-ordering-app/backend
 npm install
 cp .env.example .env     # then fill in your real values
 npx prisma migrate dev
+npm run dev
 ```
 
-Run all `npm` and `npx prisma` commands from inside `backend/`, because that is
-where `package.json` lives.
+Run all `npm` and `npx prisma` commands from inside `backend/`.
 
-Full documentation (endpoints, environment variables, testing, deployment) will
-live in `backend/README.md` as the build progresses.
+**Full documentation** (architecture, environment variables, every endpoint,
+testing, deployment): [`backend/README.md`](backend/README.md).
+Interactive API docs are served at `/api/docs` when the server is running.

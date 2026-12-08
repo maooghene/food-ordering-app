@@ -2,12 +2,17 @@
 import express from "express";
 import { getCart, addToCart, updateCartItem, removeFromCart } from "../controllers/cartController.js";
 import userAuth from "../middleware/userAuth.js";
+import validate from "../middleware/validate.js";
+import { addToCartSchema, updateCartItemSchema, removeFromCartSchema } from "../validations/cartValidation.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
 const cartRouter = express.Router();
 
-cartRouter.get("/", userAuth, getCart);
-cartRouter.post("/", userAuth, addToCart);
-cartRouter.put("/:foodId", userAuth, updateCartItem);
-cartRouter.delete("/:foodId", userAuth, removeFromCart);
+cartRouter.use(userAuth);
+
+cartRouter.get("/", asyncHandler(getCart));
+cartRouter.post("/", validate(addToCartSchema), asyncHandler(addToCart));
+cartRouter.put("/:foodId", validate(updateCartItemSchema), asyncHandler(updateCartItem));
+cartRouter.delete("/:foodId", validate(removeFromCartSchema), asyncHandler(removeFromCart));
 
 export default cartRouter;
