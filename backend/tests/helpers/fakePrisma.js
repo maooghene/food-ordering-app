@@ -6,6 +6,17 @@ import { randomUUID } from 'node:crypto';
 export function createFakePrisma() {
   const users = [];
   const foods = [];
+  const carts = [];
+  const cartItems = [];
+
+  const findItem = ({ cartId_foodId: key }) =>
+    cartItems.find((i) => i.cartId === key.cartId && i.foodId === key.foodId);
+
+  const existingItem = (where) => {
+    const item = findItem(where);
+    if (!item) throw Object.assign(new Error('not found'), { code: 'P2025' });
+    return item;
+  };
 
   // The filters used by GET /api/foods
   const matches = (row, where = {}) =>
@@ -35,6 +46,37 @@ export function createFakePrisma() {
     // Exposed so tests can inspect what was really stored.
     _users: users,
     _foods: foods,
+    _carts: carts,
+    _cartItems: cartItems,
+
+    cart: {
+      findUnique: async ({ where, include }) => {
+        const cart = carts.find((c) => c.userId === where.userId);
+        if (!cart) return null;
+        if (!include) return { ...cart };
+        const items = cartItems
+          .filter((i) => i.cartId === cart.id)
+          .map((i) => ({ ...i, food: foods.find((f) => f.id === i.foodId) }));
+        return { ...cart, items };
+      },
+      upsert: async ({ where, create }) => {
+        let cart = carts.find((c) => c.userId === where.userId);
+        if (!cart) carts.push((cart = { id: randomUUID(), ...create }));
+        return { ...cart };
+      },
+    },
+
+    cartItem: {
+      findUnique: async ({ where }) => findItem(where) ?? null,
+      upsert: async ({ where, update, create }) => {
+        const item = findItem(where);
+        if (item) return Object.assign(item, update);
+        cartItems.push({ ...create });
+        return create;
+      },
+      update: async ({ where, data }) => Object.assign(existingItem(where), data),
+      delete: async ({ where }) => cartItems.splice(cartItems.indexOf(existingItem(where)), 1)[0],
+    },
 
     food: {
       findMany: async ({ where, skip = 0, take }) =>

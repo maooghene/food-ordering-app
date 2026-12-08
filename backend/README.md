@@ -36,6 +36,13 @@ function can be read from top to bottom to see what an endpoint requires.
 | PUT    | /api/admin/foods/:id | admin token, fields to change | 200 |
 | DELETE | /api/admin/foods/:id | admin token         | 200     |
 
+| Method | URL               | Needs                      |
+| ------ | ----------------- | -------------------------- |
+| GET    | /api/cart         | token                      |
+| POST   | /api/cart         | token, foodId, quantity (optional) |
+| PUT    | /api/cart/:foodId | token, quantity            |
+| DELETE | /api/cart/:foodId | token                      |
+
 `GET /api/foods` lists available meals only, and accepts `search`, `minPrice`,
 `maxPrice`, `page` and `limit`. Optional meal fields: `description`,
 `imageUrl`, `isAvailable`.

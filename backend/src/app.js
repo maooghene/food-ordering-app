@@ -7,6 +7,7 @@ import helmet from "helmet";
 import authRouter from "./routes/authRoutes.js";
 import foodRouter from "./routes/foodRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
+import cartRouter from "./routes/cartRoutes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 const app = express();
@@ -27,6 +28,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/foods", foodRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/cart", cartRouter);
 
 // No route matched
 app.use((req, res) => {
