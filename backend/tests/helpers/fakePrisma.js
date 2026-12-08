@@ -33,10 +33,18 @@ export function createFakePrisma() {
           id: `user-${++counter}`,
           createdAt: new Date(),
           updatedAt: new Date(),
+          tokenVersion: 0, // same default as the schema
           ...data,
         };
         users.push(row);
         return pick(row, select);
+      },
+
+      // Only supports what logout needs.
+      update: async ({ where, data }) => {
+        const row = users.find((u) => u.id === where.id);
+        row.tokenVersion += data.tokenVersion.increment;
+        return { ...row };
       },
     },
   };

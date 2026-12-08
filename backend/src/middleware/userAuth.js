@@ -27,14 +27,20 @@ const userAuth = async (req, res, next) => {
     // Read the user fresh, so a deleted account or changed role applies at once.
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
-      select: { id: true, name: true, email: true, role: true, createdAt: true },
+      select: { id: true, name: true, email: true, role: true, createdAt: true, tokenVersion: true },
     });
 
     if (!user) {
       return res.status(401).json({ success: false, message: "The account for this token no longer exists" });
     }
 
-    req.user = user;
+    // The versions differ if the user logged out after this token was made.
+    const { tokenVersion, ...safeUser } = user;
+    if (decoded.tokenVersion !== tokenVersion) {
+      return res.status(401).json({ success: false, message: "You have logged out. Please log in again" });
+    }
+
+    req.user = safeUser;
     next();
   } catch (error) {
     console.error(error);

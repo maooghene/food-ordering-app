@@ -11,8 +11,9 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 // "  Mao@Mail.com " and "mao@mail.com" are the same account.
 const cleanEmail = (email) => (typeof email === "string" ? email.trim().toLowerCase() : "");
 
-const createToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+// tokenVersion lets logout cancel tokens that were already handed out.
+const createToken = (userId, tokenVersion) =>
+  jwt.sign({ id: userId, tokenVersion }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || "1d",
   });
 
@@ -72,7 +73,8 @@ export const register = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Account created successfully",
-      data: { user, token: createToken(user.id) },
+      // a new account always starts at version 0
+      data: { user, token: createToken(user.id, 0) },
     });
   } catch (error) {
     // P2002 = two requests registered the same email at the same moment
@@ -112,16 +114,33 @@ export const login = async (req, res) => {
     }
 
     // 3. Send back the user (without the password) and a token
-    const { id, name, role, createdAt } = user;
+    const { id, name, role, createdAt, tokenVersion } = user;
 
     return res.json({
       success: true,
       message: "Login successful",
-      data: { user: { id, name, email, role, createdAt }, token: createToken(id) },
+      data: { user: { id, name, email, role, createdAt }, token: createToken(id, tokenVersion) },
     });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ success: false, message: "Could not log in" });
+  }
+};
+
+// POST /api/auth/logout
+// Needs: a token (userAuth checks it and sets req.user)
+// Logs the user out everywhere: every token issued before now stops working.
+export const logout = async (req, res) => {
+  try {
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { tokenVersion: { increment: 1 } },
+    });
+
+    return res.json({ success: true, message: "Logged out successfully" });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Could not log out" });
   }
 };
 

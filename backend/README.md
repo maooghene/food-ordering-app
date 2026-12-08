@@ -29,5 +29,7 @@ function can be read from top to bottom to see what an endpoint requires.
 | POST   | /api/auth/register | name, email, password | 201     |
 | POST   | /api/auth/login    | email, password       | 200     |
 | GET    | /api/auth/me       | Bearer token          | 200     |
+| POST   | /api/auth/logout   | Bearer token          | 200     |
 
-There is no logout endpoint: the client logs out by deleting its token.
+Logout raises the user's `tokenVersion`, which cancels their tokens on every
+device. The client should also delete its copy of the token.

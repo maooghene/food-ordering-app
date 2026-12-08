@@ -211,3 +211,30 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
     expect(res.body.message).toBe('The account for this token no longer exists');
   });
 });
+
+describe('POST /api/auth/logout', () => {
+  const bearer = (token) => ({ Authorization: `Bearer ${token}` });
+  const logout = (token) => request(app).post('/api/auth/logout').set(bearer(token));
+  const me = (token) => request(app).get('/api/auth/me').set(bearer(token));
+
+  it('stops the old token from working', async () => {
+    const { token } = (await register()).body.data;
+
+    expect((await logout(token)).status).toBe(200);
+    expect((await me(token)).status).toBe(401);
+  });
+
+  it('lets the user log in again with a new working token', async () => {
+    const { token } = (await register()).body.data;
+    await logout(token);
+    const res = await login({ email: validUser.email, password: validUser.password });
+
+    expect((await me(res.body.data.token)).status).toBe(200);
+  });
+
+  it('returns 401 without a token', async () => {
+    const res = await request(app).post('/api/auth/logout');
+
+    expect(res.status).toBe(401);
+  });
+});
