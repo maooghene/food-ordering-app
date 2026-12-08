@@ -10,6 +10,46 @@ Capstone project for the TS Academy Backend Development programme.
 - **API docs (Swagger):** `<live API>/api/docs`  ·  OpenAPI JSON: `/api/docs/json`
 - **Repository:** https://github.com/maooghene/food-ordering-app
 
+## About the project
+
+### The problem
+
+Small food businesses and campus canteens often take orders by phone calls and
+chat messages. Orders get lost, prices are repeated by hand, and customers
+keep asking "is my food ready?". This API gives them one place where meals,
+carts, orders and order status live.
+
+### Who it is for
+
+- **Customers** who want to see what is available, order, and follow their order.
+- **Administrators** (the vendor's staff) who keep the menu up to date and move
+  each order through preparation.
+- **Developers** building a web or mobile front end on top of this API.
+
+### MVP features
+
+**Customer**
+
+1. Register and log in
+2. Browse available meals, with search, price filter and pagination
+3. View one meal
+4. Add meals to a cart, change quantities, remove meals
+5. Place an order from the cart
+6. View order history and track the status of an order
+
+**Administrator**
+
+1. Log in
+2. Add, update and delete meals (including marking a meal unavailable)
+3. View all orders, filtered by status
+4. Move an order through its stages (`PENDING → CONFIRMED → PREPARING → READY → COMPLETED`, or `CANCELLED` before it is ready)
+
+**Business rules the API enforces:** one cart per user; at most 20 of one meal in
+a cart; sold-out meals cannot be added or ordered; the order total is always
+calculated on the server from database prices; an order keeps a copy of each
+meal's name and price; orders can only follow the allowed status moves; users
+can only see their own carts and orders.
+
 ## Tech stack
 
 Node.js 20+ (ES modules) · Express 5 · PostgreSQL (Neon) · Prisma 6 · JWT ·
@@ -46,6 +86,45 @@ caused. The `errorHandler` turns it into JSON. Unknown errors become a generic
 **Validation.** `validate(schema)` runs before the controller and puts the
 cleaned values in `req.validated`. Unknown fields are dropped, so a client can
 never sneak in something like `role: "ADMIN"`.
+
+## Database
+
+PostgreSQL (hosted on Neon), accessed through Prisma. The schema is in
+`prisma/schema.prisma`, and the migrations are in `prisma/migrations/`. Prisma's
+schema file plays the part of a `models/` folder.
+
+| Table       | Purpose                                                       | Key fields                                                    |
+| ----------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| `User`      | Accounts for customers and admins                             | `email` (unique), `password` (bcrypt hash), `role`, `tokenVersion` |
+| `Food`      | Meals on the menu                                             | `name`, `price` (Decimal 10,2), `isAvailable`, `imageUrl`     |
+| `Cart`      | One cart per user                                             | `userId` (unique)                                             |
+| `CartItem`  | A meal in a cart                                              | `cartId`, `foodId`, `quantity`; unique on (`cartId`, `foodId`) |
+| `Order`     | A placed order                                                | `userId`, `totalAmount`, `status`                             |
+| `OrderItem` | A snapshot of what was bought                                 | `foodName`, `unitPrice`, `quantity` copied at order time      |
+
+Enums: `Role` (`CUSTOMER`, `ADMIN`) and `OrderStatus` (`PENDING`, `CONFIRMED`,
+`PREPARING`, `READY`, `COMPLETED`, `CANCELLED`).
+
+**Relationships**
+
+```
+User 1 ── 1 Cart 1 ── n CartItem n ── 1 Food
+User 1 ── n Order 1 ── n OrderItem n ── 0..1 Food
+```
+
+**Design decisions**
+
+- Prices use `Decimal(10,2)`, and totals are added up in kobo on the server to avoid rounding errors.
+- `OrderItem` copies the meal name and price, and its `foodId` is set to null if the meal is deleted, so old orders never change.
+- Deleting a user's cart cascades to its items, and deleting a meal removes it from carts.
+- Indexes: `Food(isAvailable)`, `Order(userId, createdAt)` and `Order(status)`, which match the list queries.
+- Every table has `createdAt`, and the mutable ones have `updatedAt`.
+
+### Sample data
+
+```bash
+npm run seed:meals     # adds 8 sample meals, and skips any that already exist
+```
 
 ## Getting started
 
