@@ -1,5 +1,5 @@
 {
-  "name": "food-ordering-api",
+  "name": "food-ordering-backend",
   "version": "1.0.0",
   "description": "Backend MVP for a food ordering system: customers browse meals and place orders, admins manage meals and order statuses.",
   "main": "src/server.js",
@@ -12,15 +12,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/maooghene/food-ordering-api.git"
+    "url": "git+https://github.com/maooghene/food-ordering-app.git",
+    "directory": "backend"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/maooghene/food-ordering-api/issues"
+    "url": "https://github.com/maooghene/food-ordering-app/issues"
   },
-  "homepage": "https://github.com/maooghene/food-ordering-api#readme",
+  "homepage": "https://github.com/maooghene/food-ordering-app#readme",
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
