@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { sendSuccess } from './utils/response.js';
 import notFound from './middleware/notFound.js';
 import errorHandler from './middleware/errorHandler.js';
+import authRoutes from './routes/auth.routes.js';
 
 const app = express();
 
@@ -18,7 +19,8 @@ app.get('/api/health', (req, res) => {
   sendSuccess(res, { message: 'API is running', data: { uptime: process.uptime() } });
 });
 
-// Feature routes (auth, foods, cart, orders) will be mounted here.
+app.use('/api/auth', authRoutes);
+// Food, cart and order routes will be mounted here.
 
 // These two MUST stay last: anything no route matched falls through to
 // notFound, and every error ends up in errorHandler.

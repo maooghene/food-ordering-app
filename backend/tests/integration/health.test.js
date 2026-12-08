@@ -1,5 +1,12 @@
+import { jest } from '@jest/globals';
 import request from 'supertest';
-import app from '../../src/app.js';
+import { createFakePrisma } from '../helpers/fakePrisma.js';
+
+// Replace the real database client BEFORE the app is imported.
+jest.unstable_mockModule('../../src/config/prisma.js', () => ({
+  default: createFakePrisma(),
+}));
+const { default: app } = await import('../../src/app.js');
 
 describe('GET /api/health', () => {
   it('returns 200 with the standard success shape', async () => {
