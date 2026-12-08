@@ -30,6 +30,15 @@ function can be read from top to bottom to see what an endpoint requires.
 | POST   | /api/auth/login    | email, password       | 200     |
 | GET    | /api/auth/me       | Bearer token          | 200     |
 | POST   | /api/auth/logout   | Bearer token          | 200     |
+| GET    | /api/foods         | nothing               | 200     |
+| GET    | /api/foods/:id     | meal id               | 200     |
+| POST   | /api/admin/foods   | admin token, name, price | 201  |
+| PUT    | /api/admin/foods/:id | admin token, fields to change | 200 |
+| DELETE | /api/admin/foods/:id | admin token         | 200     |
+
+`GET /api/foods` lists available meals only, and accepts `search`, `minPrice`,
+`maxPrice`, `page` and `limit`. Optional meal fields: `description`,
+`imageUrl`, `isAvailable`.
 
 Logout raises the user's `tokenVersion`, which cancels their tokens on every
 device. The client should also delete its copy of the token.
