@@ -8,6 +8,9 @@ export function createFakePrisma() {
   const foods = [];
   const carts = [];
   const cartItems = [];
+  const orders = [];
+
+  const matchesOrder = (row, where) => Object.entries(where).every(([key, value]) => row[key] === value);
 
   const findItem = ({ cartId_foodId: key }) =>
     cartItems.find((i) => i.cartId === key.cartId && i.foodId === key.foodId);
@@ -48,6 +51,31 @@ export function createFakePrisma() {
     _foods: foods,
     _carts: carts,
     _cartItems: cartItems,
+    _orders: orders,
+
+    // The fake does not roll back; it just runs the steps.
+    async $transaction(steps) {
+      return steps(this);
+    },
+
+    order: {
+      create: async ({ data }) => {
+        const { items, ...fields } = data;
+        const row = { id: randomUUID(), status: 'PENDING', createdAt: new Date(), ...fields, items: items.create };
+        orders.push(row);
+        return { ...row };
+      },
+      findMany: async ({ where, skip = 0, take }) =>
+        orders.filter((o) => matchesOrder(o, where)).slice(skip, skip + take),
+      count: async ({ where }) => orders.filter((o) => matchesOrder(o, where)).length,
+      findFirst: async ({ where }) => orders.find((o) => matchesOrder(o, where)) ?? null,
+      findUnique: async ({ where }) => orders.find((o) => o.id === where.id) ?? null,
+      updateMany: async ({ where, data }) => {
+        const found = orders.filter((o) => matchesOrder(o, where));
+        found.forEach((o) => Object.assign(o, data));
+        return { count: found.length };
+      },
+    },
 
     cart: {
       findUnique: async ({ where, include }) => {
@@ -71,11 +99,17 @@ export function createFakePrisma() {
       upsert: async ({ where, update, create }) => {
         const item = findItem(where);
         if (item) return Object.assign(item, update);
-        cartItems.push({ ...create });
+        cartItems.push({ id: randomUUID(), ...create });
         return create;
       },
       update: async ({ where, data }) => Object.assign(existingItem(where), data),
       delete: async ({ where }) => cartItems.splice(cartItems.indexOf(existingItem(where)), 1)[0],
+      deleteMany: async ({ where }) => {
+        const before = cartItems.length;
+        const kept = cartItems.filter((i) => !where.id.in.includes(i.id));
+        cartItems.splice(0, before, ...kept);
+        return { count: before - kept.length };
+      },
     },
 
     food: {

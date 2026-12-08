@@ -43,6 +43,18 @@ function can be read from top to bottom to see what an endpoint requires.
 | PUT    | /api/cart/:foodId | token, quantity            |
 | DELETE | /api/cart/:foodId | token                      |
 
+| Method | URL                          | Needs               |
+| ------ | ---------------------------- | ------------------- |
+| POST   | /api/orders                  | token, filled cart  |
+| GET    | /api/orders                  | token               |
+| GET    | /api/orders/:id              | token               |
+| GET    | /api/admin/orders            | admin token         |
+| PATCH  | /api/admin/orders/:id/status | admin token, status |
+
+Order status moves PENDING, CONFIRMED, PREPARING, READY, COMPLETED. An order
+can be CANCELLED any time before it is READY. Both order lists accept
+`status`, `page` and `limit`.
+
 `GET /api/foods` lists available meals only, and accepts `search`, `minPrice`,
 `maxPrice`, `page` and `limit`. Optional meal fields: `description`,
 `imageUrl`, `isAvailable`.
