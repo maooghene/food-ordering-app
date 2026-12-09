@@ -6,8 +6,8 @@ their stages.
 
 Capstone project for the TS Academy Backend Development programme.
 
-- **Live API:** `https://<your-service>.onrender.com`  _(add after deploying)_
-- **API docs (Swagger):** `<live API>/api/docs`  ·  OpenAPI JSON: `/api/docs/json`
+- **Live API:** https://food-ordering-api-61yg.onrender.com  ·  health check: https://food-ordering-api-61yg.onrender.com/api/health
+- **API docs (Swagger):** https://food-ordering-api-61yg.onrender.com/api/docs  ·  OpenAPI JSON: https://food-ordering-api-61yg.onrender.com/api/docs/json
 - **Repository:** https://github.com/maooghene/food-ordering-app
 
 This is a backend MVP, so there is no front end. All the code lives in the
